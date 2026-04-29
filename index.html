@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Лабораторна робота №1: Ентропія джерела інформації</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      body {
+        font-family: system-ui, -apple-system, "BlinkMacSystemFont", "Roboto", sans-serif;
+        margin: 0;
+        padding: 30px 15px;
+        background-color: #e9ecef;
+        color: #212529;
+        line-height: 1.7;
+      }
+      .container {
+        max-width: 1150px;
+        margin: 0 auto;
+        background: #ffffff;
+        padding: 40px;
+        border-radius: 12px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      }
+      h1 {
+        color: #2b2d42;
+        text-align: center;
+        margin-bottom: 30px;
+      }
+      h2 {
+        color: #4a4e69;
+        border-bottom: 2px dashed #9a8c98;
+        padding-bottom: 10px;
+        margin-top: 50px;
+      }
+      h3 {
+        color: #22223b;
+        font-size: 1.1em;
+      }
+      .loading {
+        font-size: 1.1em;
+        color: #d90429;
+        font-weight: 600;
+        text-align: center;
+        margin-bottom: 25px;
+        padding: 15px;
+        background-color: #edf2f4;
+        border-radius: 8px;
+      }
+
+      .table-wrapper {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        margin-top: 25px;
+        font-size: 14px;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid #dee2e6;
+      }
+      th, td {
+        padding: 12px 15px;
+        text-align: center;
+        border-bottom: 1px solid #dee2e6;
+        border-right: 1px solid #dee2e6;
+      }
+      th:last-child, td:last-child {
+        border-right: none;
+      }
+      tr:last-child td {
+        border-bottom: none;
+      }
+      th {
+        background-color: #4a4e69;
+        color: #f2e9e4;
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 13px;
+        letter-spacing: 0.5px;
+      }
+      tr:nth-child(even) {
+        background-color: #f8f9fa;
+      }
+      tr:hover {
+        background-color: #e2eafc;
+      }
+      
+      /* виділення колонки */
+      .highlight-header {
+        background-color: #8d99ae !important;
+      }
+      .highlight-cell {
+        font-weight: 700;
+        background-color: #edf2f4;
+        color: #2b2d42;
+      }
+
+      .charts-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 50px;
+        margin-top: 40px;
+      }
+      .chart-container {
+        background: #fdfdfd;
+        padding: 20px;
+        border-radius: 10px;
+        border: 1px solid #e9ecef;
+      }
+      .note {
+        font-size: 0.9em;
+        color: #6c757d;
+        font-style: italic;
+        border-left: 3px solid #8d99ae;
+        padding-left: 10px;
+        margin-bottom: 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Лабораторна робота №1: Аналіз ентропії</h1>
+      
+      <div id="statusMessage" class="loading">
+        ⏳ Завантаження та обробка текстових файлів...
+      </div>
+
+      <h2>1. Основні показники ентропії</h2>
+      <div class="table-wrapper">
+        <table id="mainTable">
+          <thead>
+            <tr>
+              <th>Мова</th>
+              <th>Кількість символів</th>
+              <th>Алфавіт (N)</th>
+              <th>H₀ (1 символ)</th>
+              <th>H₁ (Біграми)</th>
+              <th class="highlight-header">H₁ / 2 (на 1 символ)</th>
+              <th>H_max</th>
+              <th>Надлишковість (R)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <h2>2. Експерименти: перемішаний та випадковий текст</h2>
+      <div class="table-wrapper">
+        <table id="experimentTable">
+          <thead>
+            <tr>
+              <th>Мова</th>
+              <th>H₀ (Перемішаний)</th>
+              <th>H₁ (Перемішаний)</th>
+              <th>H₀ (Згенерований)</th>
+              <th>H₁ (Згенерований)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <h2>3. Візуалізація результатів дослідження</h2>
+      <div class="charts-grid">
+        <div class="chart-container">
+          <h3>3.1. Порівняння ентропій природного тексту на 1 символ</h3>
+          <p class="note">Графік демонструє, що H₁/2 менша за H₀ завдяки наявності структурних зв'язків у природній мові.</p>
+          <canvas id="chartEntropyBars"></canvas>
+        </div>
+        <div class="chart-container">
+          <h3>3.2. Динаміка збіжності ентропії (H₀) відносно довжини</h3>
+          <canvas id="chartConvergence"></canvas>
+        </div>
+        <div class="chart-container">
+          <h3>3.3. Залежність ентропії біграм (H₁) від структури тексту</h3>
+          <canvas id="chartStructure"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      function cleanText(text) {
+        return text.toLowerCase().replace(/[\s\p{P}\p{S}\p{N}]/gu, "");
+      }
+      
+      function getAlphabet(text) {
+        return Array.from(new Set(text));
+      }
+
+      function calcEntropy(text, nGramLevel = 1) {
+        if (text.length < nGramLevel) return 0;
+        let counts = {};
+        let totalElements = text.length - nGramLevel + 1;
+        for (let i = 0; i < totalElements; i++) {
+          let gram = text.substring(i, i + nGramLevel);
+          counts[gram] = (counts[gram] || 0) + 1;
+        }
+        let entropy = 0;
+        for (let gram in counts) {
+          let p = counts[gram] / totalElements;
+          entropy -= p * Math.log2(p);
+        }
+        return entropy;
+      }
+
+      function shuffleText(text) {
+        let arr = text.split("");
+        for (let i = arr.length - 1; i > 0; i--) {
+          let j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr.join("");
+      }
+
+      function generateRandomText(alphabet, length) {
+        let res = "";
+        for (let i = 0; i < length; i++) {
+          res += alphabet[Math.floor(Math.random() * alphabet.length)];
+        }
+        return res;
+      }
+
+      async function fetchFile(filename) {
+        try {
+          const response = await fetch(filename);
+          if (!response.ok) throw new Error(`Помилка завантаження`);
+          return await response.text();
+        } catch (error) {
+          return null;
+        }
+      }
+
+      async function runAnalysis() {
+        const ukrRaw = await fetchFile("ukr.txt");
+        const engRaw = await fetchFile("eng.txt");
+        const chiRaw = await fetchFile("chi.txt");
+
+        const statusMsg = document.getElementById("statusMessage");
+        if (!ukrRaw && !engRaw && !chiRaw) {
+          statusMsg.innerHTML = "❌ Увага: Файли не знайдені. Запустіть сторінку через локальний веб-сервер (Live Server).";
+          return;
+        }
+
+        const dataSets = [];
+        if (ukrRaw) dataSets.push({ name: "Українська", text: cleanText(ukrRaw) });
+        if (engRaw) dataSets.push({ name: "Англійська", text: cleanText(engRaw) });
+        if (chiRaw) dataSets.push({ name: "Китайська", text: cleanText(chiRaw) });
+
+        let mainTbody = document.querySelector("#mainTable tbody");
+        let expTbody = document.querySelector("#experimentTable tbody");
+
+        const labels = [];
+        const h0Data = [], h1HalfData = [], hMaxData = [];
+        const h1Data = [], h1ShuffledData = [], h1RandomData = [];
+        const convergenceDatasets = [];
+        
+        const lineColors = ["#4a4e69", "#9a8c98", "#c9ada7"];
+
+        dataSets.forEach((data, index) => {
+          labels.push(data.name);
+          const N = getAlphabet(data.text).length;
+          const H_max = Math.log2(N);
+          const H0 = calcEntropy(data.text, 1);
+          const H1 = calcEntropy(data.text, 2);
+          const H1_half = H1 / 2;
+          const R = 1 - H0 / H_max;
+
+          // Збір даних
+          h0Data.push(H0);
+          h1HalfData.push(H1_half);
+          hMaxData.push(H_max);
+
+          // Рендер основної таблиці
+          mainTbody.innerHTML += `<tr>
+                <td><strong>${data.name}</strong></td>
+                <td>${data.text.length}</td>
+                <td>${N}</td>
+                <td>${H0.toFixed(4)}</td>
+                <td>${H1.toFixed(4)}</td>
+                <td class="highlight-cell">${H1_half.toFixed(4)}</td>
+                <td>${H_max.toFixed(4)}</td>
+                <td>${(R * 100).toFixed(2)}%</td>
+            </tr>`;
+
+          // Обчислення для експериментів
+          const shuffled = shuffleText(data.text);
+          const shuf_H0 = calcEntropy(shuffled, 1);
+          const shuf_H1 = calcEntropy(shuffled, 2);
+          h1Data.push(H1);
+          h1ShuffledData.push(shuf_H1);
+
+          const randomTxt = generateRandomText(getAlphabet(data.text), data.text.length);
+          const rand_H0 = calcEntropy(randomTxt, 1);
+          const rand_H1 = calcEntropy(randomTxt, 2);
+          h1RandomData.push(rand_H1);
+
+          // Рендер експериментальної таблиці
+          expTbody.innerHTML += `<tr>
+                <td><strong>${data.name}</strong></td>
+                <td>${shuf_H0.toFixed(4)}</td>
+                <td>${shuf_H1.toFixed(4)}</td>
+                <td>${rand_H0.toFixed(4)}</td>
+                <td>${rand_H1.toFixed(4)}</td>
+            </tr>`;
+
+          // Дані для графіку збіжності
+          const lengths = [100, 500, 1000, 5000, 10000];
+          const convData = lengths.map((l) =>
+            data.text.length >= l ? calcEntropy(data.text.substring(0, l), 1) : null
+          );
+          
+          convergenceDatasets.push({
+            label: data.name,
+            data: convData,
+            borderColor: lineColors[index % lineColors.length],
+            backgroundColor: lineColors[index % lineColors.length],
+            fill: false,
+            tension: 0.2,
+            borderWidth: 2,
+            pointRadius: 4
+          });
+        });
+
+
+        // Графік 1
+        new Chart(document.getElementById("chartEntropyBars").getContext("2d"), {
+          type: "bar",
+          data: {
+            labels: labels,
+            datasets: [
+              {
+                label: "H₁ / 2 (Біграми на 1 символ)",
+                data: h1HalfData,
+                backgroundColor: "#8d99ae",
+              },
+              {
+                label: "H₀ (Окремі символи)",
+                data: h0Data,
+                backgroundColor: "#4a4e69",
+              },
+              {
+                label: "H_max (Максимальна)",
+                data: hMaxData,
+                backgroundColor: "#d9d9d9",
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            scales: {
+              y: { beginAtZero: true, title: { display: true, text: "Біт/символ" } },
+            },
+          },
+        });
+
+        // Графік 2
+        new Chart(document.getElementById("chartConvergence").getContext("2d"), {
+          type: "line",
+          data: {
+            labels: [100, 500, 1000, 5000, 10000],
+            datasets: convergenceDatasets,
+          },
+          options: {
+            responsive: true,
+            scales: {
+              x: { title: { display: true, text: "Кількість проаналізованих символів" } },
+              y: { title: { display: true, text: "Ентропія H₀ (біти)" } },
+            },
+          },
+        });
+
+        // Графік 3
+        new Chart(document.getElementById("chartStructure").getContext("2d"), {
+          type: "bar",
+          data: {
+            labels: labels,
+            datasets: [
+              {
+                label: "Оригінальний текст (H₁)",
+                data: h1Data,
+                backgroundColor: "#4a4e69",
+              },
+              {
+                label: "Перемішаний (H₁)",
+                data: h1ShuffledData,
+                backgroundColor: "#9a8c98",
+              },
+              {
+                label: "Згенерований (H₁)",
+                data: h1RandomData,
+                backgroundColor: "#c9ada7",
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            scales: {
+              y: { beginAtZero: true, title: { display: true, text: "Біт/біграму" } },
+            },
+          },
+        });
+
+        statusMsg.style.display = "none";
+      }
+
+      window.onload = runAnalysis;
+    </script>
+  </body>
+</html>
