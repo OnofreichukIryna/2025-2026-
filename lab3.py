@@ -57,6 +57,8 @@ text_natural = ''.join(random.choices(alphabet, weights=natural_weights, k=1000)
 
 text_random = ''.join(random.choices(alphabet, k=1000))
 
+results = {}
+
 for name, text in [("Природний текст", text_natural), ("Випадковий текст", text_random)]:
     probs = get_probabilities(text)
     tree = build_huffman_tree(probs)
@@ -65,7 +67,18 @@ for name, text in [("Природний текст", text_natural), ("Випад
     H = calculate_entropy(probs)
     L = calculate_average_length(probs, codebook)
     
+    results[name] = {'H': H, 'L': L, 'L_minus_H': L - H}
+    
     print(f"--- {name} ---")
     for s in sorted(probs.keys()):
         print(f"Символ: {s} | Ймовірність: {probs[s]:.3f} | Код: {codebook[s]:<5} | Довжина: {len(codebook[s])}")
-    print(f"H = {H:.4f}, L = {L:.4f}, L - H = {L - H:.4f}\n")
+    print(f"H = {H:.5f}, L = {L:.5f}, L - H = {L - H:.5f}\n")
+
+print("-" * 65)
+print("--- ПОРІВНЯННЯ РЕЗУЛЬТАТІВ ---")
+print()
+print(f"{'Джерело':<22} | {'H (Ентропія)':<15} | {'L (Сер. довж.)':<15} | {'L - H'}")
+print("-" * 65)
+
+for name, data in results.items():
+    print(f"{name:<22} | {data['H']:.5f}{'':<8} | {data['L']:.5f}{'':<8} | {data['L_minus_H']:.5f}")
